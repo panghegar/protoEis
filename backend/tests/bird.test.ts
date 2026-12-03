@@ -10,8 +10,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve,sep} from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-const local=new URL(process.env.DATABASE_URL!);
-if(!['127.0.0.1','localhost'].includes(local.hostname)||local.port!=='55439')throw new Error('Bird tests require isolated local PostgreSQL :55439.');
+import {requireTestDatabase} from './test-database.js';
+requireTestDatabase();
 // Fixture only: no real Supabase credentials, bucket, uploads or deletions.
 process.env.SUPABASE_URL='http://127.0.0.1:54321';process.env.SUPABASE_SERVICE_ROLE_KEY='fixture-key';
 process.env.CRON_SECRET=randomUUID()+randomUUID();

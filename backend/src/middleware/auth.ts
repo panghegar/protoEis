@@ -14,6 +14,11 @@ export function requireUser(req:AuthRequest,res:Response,next:NextFunction){
     req.userId=value.sub; next();
   }catch{res.status(401).json({error:'Sesi berakhir. Silakan masuk kembali.'});}
 }
+export async function requireAdmin(req:AuthRequest,res:Response,next:NextFunction){
+  const user=req.userId?await prisma.user.findUnique({where:{id:req.userId},select:{role:true}}):null;
+  if(user?.role!=='admin'){res.status(403).json({error:'Hanya admin yang boleh mengoreksi dan memverifikasi hasil.'});return;}
+  next();
+}
 export async function requireWorker(req:AuthRequest,res:Response,next:NextFunction){
   const [id,key,...rest]=(req.headers.authorization||'').replace(/^Bearer /,'').split('.');
   if(!id || !key || rest.length){res.status(401).json({error:'Kredensial worker tidak valid.'});return;}

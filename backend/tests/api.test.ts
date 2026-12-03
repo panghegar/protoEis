@@ -6,8 +6,8 @@ import bcrypt from 'bcrypt';
 import {randomUUID} from 'node:crypto';
 import app from '../src/app.js';
 import {prisma} from '../src/config/prisma.js';
-const url=new URL(process.env.DATABASE_URL!);
-if(!['localhost','127.0.0.1'].includes(url.hostname) || url.port!=='55439') throw new Error('Tes hanya di database lokal khusus prototipe, port 55439.');
+import {requireTestDatabase} from './test-database.js';
+requireTestDatabase();
 test('Auth, isolasi pengguna, klaim atomik, fencing lease, urutan progres, pembatalan dan pencabutan',async()=>{
  const users:string[]=[];
  const cfg={epochs:10,batch_size:64,learning_rate:.001,seed:789,device:'auto'};

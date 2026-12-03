@@ -1,5 +1,8 @@
 # Integrasi model burung sementara
 
+Pembaruan 4 Desember 2026: pengelompokan, koreksi admin, verifikasi, preview, dan ekspor terbaru dijelaskan pada [VERIFIKASI-BURUNG.md](VERIFIKASI-BURUNG.md). Ambang tampilan nama pada website sekarang >50%, sedangkan keluaran model asli tetap disimpan.
+
+
 Integrasi ini memakai paket `sumatra_model_inference_package.zip` dari Syafiq.
 Model tersebut **sementara**, dengan 272 label. Paket hanya menyediakan inference;
 training/retraining model burung belum diimplementasikan karena kode training
@@ -64,7 +67,7 @@ flowchart LR
   Untuk spesies pada kedua daftar label, skor akhir adalah
   `global + 0,35 × custom × (1 − global)`. Spesies yang hanya ada di daftar custom
   memakai skor custom; spesies lainnya memakai skor global. Skor akhir minimal
-  0,25 ditampilkan. Nilai ini belum menjadi hasil evaluasi akurasi.
+  0,25 tetap disimpan dari pipeline inference. Halaman hasil utama menampilkan nama spesies model hanya jika skor >0,50 sesuai pembaruan verifikasi. Nilai ini belum menjadi hasil evaluasi akurasi.
 - Beberapa spesies dapat muncul pada waktu yang sama; hasil tidak dibatasi pada
   satu spesies terbaik per segmen.
 - **Tidak ada deteksi**: tidak ada hasil yang melewati ambang. Confidence

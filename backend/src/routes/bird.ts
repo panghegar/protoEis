@@ -6,15 +6,17 @@ import {requireUser,requireWorker,equal,hash,type AuthRequest} from '../middlewa
 import {ApiError,expireJobs,ownedLease,progress} from '../services/jobs.js';
 import {audioSchema,audioOf,audioDuration,isSimulation,CHUNK_BYTES,MAX_AUDIO_BYTES,AUDIO_QUOTA_BYTES,RETENTION_MS,cleanupAudio,cleanupAudioSweep,partPath,partSize,publicBird,requireAudioStorage,requireLiveAudio} from '../services/bird.js';
 import {birdWorkbook} from '../services/bird-xlsx.js';
+import reviewRoutes from './bird-review.js';
 import {isFirstDayInJakarta} from '../services/audio-cleanup-schedule.js';
 const router=Router(),id=z.string().uuid(),lease=z.string().regex(/^[a-f0-9]{64}$/);
+router.use(reviewRoutes);
 const leaseBody=z.object({lease}).strict();
 const birdProgress=z.object({percent:z.number().min(0).max(100),phase:z.enum(['download','process','finish']),message:z.string().max(1000),processedSegments:z.number().int().min(0).max(2400).default(0),totalSegments:z.number().int().min(1).max(2400),simulation:z.boolean()}).strict();
 const segment=z.object({ordinal:z.number().int().min(0).max(999999),startSeconds:z.number().nonnegative(),endSeconds:z.number().positive(),species:z.string().trim().min(1).max(300),confidence:z.number().min(0).max(1),windowIndex:z.number().int().min(0).max(2399).optional(),status:z.enum(['detected','unknown','no_detection']).optional(),commonName:z.string().max(300).optional(),globalConfidence:z.number().min(0).max(1).nullable().optional(),customConfidence:z.number().min(0).max(1).nullable().optional(),evidence:z.string().max(200).optional()}).strict();
 async function owned(idValue:string,userId:string){const job=await prisma.job.findFirst({where:{id:idValue,ownerId:userId,kind:'bird'}});if(!job)throw new ApiError(404,'Identifikasi tidak ditemukan.');return job;}
 async function workerJob(jobId:string,workerId:string,key:string){const job=await ownedLease(jobId,workerId,key);if(job.kind!=='bird'||job.status!=='running')throw new ApiError(409,'Tugas identifikasi tidak aktif.');return job;}
 
-router.get('/bird/config',requireUser,(_req,res)=>res.json({storageReady:!!audioStorage,chunkBytes:CHUNK_BYTES,maxBytes:MAX_AUDIO_BYTES,formats:['wav','mp3'],defaultMode:'inference'}));
+router.get('/bird/config',requireUser,async(req:AuthRequest,res)=>{const user=await prisma.user.findUnique({where:{id:req.userId},select:{role:true}});res.json({storageReady:!!audioStorage,chunkBytes:CHUNK_BYTES,maxBytes:MAX_AUDIO_BYTES,formats:['wav','mp3'],defaultMode:'inference',displayConfidence:.5,canReview:user?.role==='admin',unknownDetectionConfirmed:false});});
 router.get('/bird-jobs',requireUser,async(req:AuthRequest,res)=>{await expireJobs();await cleanupAudio(req.userId,2);const jobs=await prisma.job.findMany({where:{ownerId:req.userId,kind:'bird'},orderBy:{createdAt:'desc'},take:50});res.json(jobs.map(publicBird));});
 router.post('/bird-jobs',requireUser,async(req:AuthRequest,res)=>{
  requireAudioStorage();const body=z.object({workerId:id,audio:audioSchema,mode:z.enum(['simulation','inference']).default('simulation')}).strict().parse(req.body);

@@ -10,6 +10,7 @@ model User {
   email String @unique
   password String
   name String
+  role String @default("viewer")
   failedLogins Int @default(0)
   lockedUntil DateTime?
   workers Worker[]
@@ -70,5 +71,14 @@ model BirdSegment {
   globalConfidence Float?
   customConfidence Float?
   evidence String?
+  adminSpecies String?
+  adminCommonName String?
+  verifiedAt DateTime?
+  verifiedBy String?
+  reviewVersion Int @default(0)
+  addedByAdmin Boolean @default(false)
+  sourceOrdinal Int?
+  @@index([jobId,verifiedAt])
+  @@index([jobId,startSeconds])
   @@id([jobId,ordinal])
 }
