@@ -1,5 +1,7 @@
 # Laporan Teknis Implementasi Modul Identifikasi Suara Burung
 
+> Pembaruan 4 Desember 2026: masa akses audio setelah pekerjaan berakhir menjadi **30 hari**, agar admin dapat melakukan verifikasi. Keterangan retensi 24 jam pada laporan historis di bawah sudah digantikan untuk pekerjaan akhir. Unggahan/antrean terbengkalai tetap 24 jam. Lihat [AUDIO-CLEANUP.md](AUDIO-CLEANUP.md) untuk kebijakan terkini.
+
 > Pembaruan 26 November 2026: model burung sementara dan input WAV/MP3 telah diintegrasikan. Panduan terkini ada pada [INTEGRASI-MODEL-BURUNG.md](INTEGRASI-MODEL-BURUNG.md). Isi berikut mencatat tahap implementasi sebelumnya; keterangan simulasi dan versi worker lama adalah konteks historis.
 
 

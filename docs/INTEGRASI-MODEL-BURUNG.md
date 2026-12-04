@@ -93,7 +93,8 @@ pekerjaan dapat dinyatakan selesai. Kegagalan tidak diperlakukan sebagai keberha
 tanpa deteksi.
 
 Audio unggahan tetap memakai Storage privat, bagian 20 MiB, checksum, pemeriksaan
-kepemilikan, dan retensi 24 jam yang sudah ada. Salinan audio sementara worker
+kepemilikan, dan masa akses 30 hari setelah pekerjaan berakhir (pembaruan 4 Desember
+2026). Unggahan/antrean terbengkalai tetap dibatasi 24 jam sejak dibuat. Salinan audio sementara worker
 dihapus setelah proses; rekaman asli di laptop pengguna tidak dihapus. Tabel hasil,
 XLSX, dan diagnostik lokal tetap tersedia. Diagnostik lokal berada pada
 `worker/bird-runs/<id>/`, termasuk `inference.log`, CSV kedua pass, dan

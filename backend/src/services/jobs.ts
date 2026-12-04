@@ -2,13 +2,14 @@ import {randomBytes} from 'node:crypto';
 import {prisma} from '../config/prisma.js';
 import {hash} from '../middleware/auth.js';
 import type {Prisma,Job} from '../generated/prisma/client.js';
+import {AUDIO_RETENTION_MS} from './audio-retention.js';
 export const leaseMs=180000;
 export class ApiError extends Error {constructor(public code:number,message:string){super(message);}}
 export const publicJob=(job:Job)=>{const {leaseHash:_,...safe}=job;return safe;};
 export async function expireJobs(){
   const now=new Date();
   await prisma.job.updateMany({where:{kind:'training',status:'running',leaseExpiresAt:{lt:now}},data:{status:'interrupted',finishedAt:now}});
-  await prisma.job.updateMany({where:{kind:'bird',status:'running',leaseExpiresAt:{lt:now}},data:{status:'interrupted',finishedAt:now,audioExpiresAt:new Date(now.getTime()+86400000)}});
+  await prisma.job.updateMany({where:{kind:'bird',status:'running',leaseExpiresAt:{lt:now}},data:{status:'interrupted',finishedAt:now,audioExpiresAt:new Date(now.getTime()+AUDIO_RETENTION_MS)}});
 }
 export async function claim(workerId:string){
   return prisma.$transaction(async tx=>{

@@ -1,6 +1,7 @@
 # Pembersihan audio bulanan
 
-Status penyesuaian 26 November 2026: penjadwalan otomatis hanya memakai
+Status penyesuaian 4 Desember 2026: masa akses audio hasil identifikasi menjadi
+**30 hari setelah pekerjaan berakhir**. Penjadwalan otomatis hanya memakai
 **Vercel Cron**. Task Windows yang sempat dibuat sudah dihapus, beserta installer
 dan runner penjadwal laptop. Konfigurasi Vercel dan CI/CD tersedia di branch
 `dev`; jadwal online aktif setelah deployment Production berhasil.
@@ -14,12 +15,21 @@ di laptop tidak dihapus oleh pekerjaan ini.
 ## Jadwal dan retensi
 
 - Bulanan: tanggal **1 sekitar pukul 00.00 WIB**.
-- Aturan kedaluwarsa tetap **24 jam setelah pekerjaan selesai/gagal/dibatalkan**.
+- Audio hasil pekerjaan selesai/gagal/dibatalkan memiliki masa akses **30 hari sejak pekerjaan berakhir**. Preview tetap memerlukan file yang masih tersedia pada Supabase.
   Unggahan/antrean yang tidak selesai mengikuti batas 24 jam sejak dibuat.
 - Pembersihan saat website membaca riwayat atau menerima unggahan baru tetap
-  berjalan. Jadwal bulanan tidak mengubah retensi menjadi 30 hari.
+  berjalan dan mengikuti batas kedaluwarsa yang sama. Audio pekerjaan akhir
+  yang masih dalam masa 30 hari tidak memenuhi syarat penghapusan.
 - Pekerjaan berstatus `running` dilewati. Lease yang sudah terputus ditangani
-  melalui aturan `interrupted`, dengan retensi baru 24 jam.
+  melalui aturan `interrupted`, dengan retensi baru 30 hari. Pencabutan akses
+  worker mengikuti retensi yang sama untuk pekerjaan burung yang dihentikan.
+- Migrasi `202612040002_audio_retention_30_days` memperpanjang audio pekerjaan
+  akhir yang belum ditandai terhapus menjadi setidaknya 30 hari sejak `finishedAt`.
+  Jika data lama tidak memiliki `finishedAt`, gunakan `createdAt`. Migrasi tidak
+  menghidupkan kembali file terhapus atau memperpanjang unggahan/antrean aktif.
+- Setelah batas 30 hari, preview berhenti dan audio memenuhi syarat pembersihan.
+  Cron bulanan dapat menghapus file lebih lambat. Jadwal bulanan tidak menjanjikan
+  penghapusan fisik tepat saat hari ke-30.
 - Catatan yang sudah pernah dihapus juga diaudit pada pembersihan bulanan untuk
   menangani potongan unggahan yang terlambat tiba.
 - File yang tidak memiliki catatan pada database tersebut tidak dihapus secara
@@ -122,8 +132,9 @@ konfigurasi CI tidak memakai token cloud asli atau melakukan penghapusan live.
 
 ## Menghemat kapasitas 1 GB
 
-1. Bulanan saja bisa terlambat bila rekaman sering masuk. Pertimbangkan jadwal
-   harian dengan retensi 24 jam setelah kebutuhan arsip disepakati.
+1. Jika rekaman sering masuk, pantau kapasitas karena audio tersedia untuk
+   verifikasi selama 30 hari. Frekuensi pembersihan dapat ditinjau tanpa
+   memperpendek masa akses 30 hari yang telah ditetapkan.
 2. Simpan arsip WAV asli pada perangkat/penyimpanan EIS. Supabase dipakai sebagai
    tempat transfer sementara, sementara tabel hasil dapat dipertahankan.
 3. MP3 biasanya lebih kecil. Uji dampaknya terhadap hasil model bersama Syafiq

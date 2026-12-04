@@ -72,18 +72,19 @@ File audio tidak melewati body request Vercel. Vercel mengelola request pendek u
 
 Antrean training dan audio berbagi penguncian worker. Satu laptop tidak menjalankan keduanya sekaligus. Worker lama tidak mengambil job audio. Dataset demo training tetap tersedia pada menu Eksperimen.
 
-## Retensi 24 jam dan hasil permanen
+## Retensi audio 30 hari dan hasil permanen
 
-- Job selesai/dibatalkan/gagal: audio cloud kedaluwarsa 24 jam setelah status akhir disimpan.
+- Job selesai/dibatalkan/gagal: audio cloud kedaluwarsa 30 hari setelah status akhir disimpan. Preview tersedia sampai batas tersebut selama file belum dihapus dari Supabase.
 - Unggahan atau antrean yang tidak pernah diproses: kedaluwarsa 24 jam sejak dibuat, supaya reservasi tidak tertahan selamanya.
-- Job interrupted karena lease habis: audio diberi 24 jam sejak backend menandainya interrupted.
+- Job interrupted karena lease habis atau pencabutan worker: audio diberi 30 hari sejak backend menyimpan status akhir tersebut.
 - Endpoint tidak memberikan upload/download ticket setelah audio kedaluwarsa.
 - Penghapusan fisik dilakukan melalui Supabase Storage API, bukan menghapus baris storage.objects menggunakan SQL.
 - Hasil segmen disimpan di tabel BirdSegment. XLSX dibuat kembali saat diunduh, sehingga tetap tersedia setelah audio dihapus, tanpa menyimpan salinan Excel tambahan pada bucket.
 - Penghapusan dijalankan saat riwayat diakses dan melalui endpoint terjadwal. **Tanpa penjadwal, penghapusan fisik bergantung pada trafik aplikasi.**
-- Konfigurasikan Supabase Cron tiap 15 menit untuk penghapusan saat website/worker tidak digunakan. Dengan penjadwal sehat, pembersihan dimulai pada eksekusi setelah batas 24 jam dan diproses bertahap sesuai antrean; ini bukan jaminan penghapusan tepat pada milidetik ke-24 jam.
+- Jadwal otomatis memakai Vercel Cron pada tanggal 1 WIB, sesuai [AUDIO-CLEANUP.md](AUDIO-CLEANUP.md). Pembersihan saat membuka riwayat atau mengunggah tetap berlaku, tetapi hanya memilih audio yang sudah kedaluwarsa. Audio pekerjaan akhir yang masih dalam masa 30 hari tetap dilindungi.
 - Pembersihan mencoba ulang objek gagal dihapus. Tombstone diperiksa ulang paling sering satu jam sekali selama 48 jam untuk membersihkan bagian dari signed upload yang sudah terbit tetapi terlambat tiba.
-- Signed URL Supabase yang sudah diberikan memiliki masa berlaku sendiri. Download ticket dibatasi maksimal 60 detik atau sisa retensi. Batas akses baru 24 jam tidak membatalkan URL yang masih berlaku secara instan.
+- Signed URL Supabase tetap singkat: maksimal 60 detik untuk worker atau 120 detik untuk preview, dibatasi sisa masa akses. Masa akses 30 hari tidak menjadikan URL privat berlaku selama 30 hari.
+- Migrasi `202612040002_audio_retention_30_days` memperpanjang pekerjaan akhir yang belum ditandai terhapus, dihitung dari `finishedAt` atau `createdAt` untuk data lama yang tidak memiliki waktu akhir. Batas yang sudah lebih panjang dipertahankan. File terhapus tidak dipulihkan.
 
 ## Menyiapkan deployment yang sudah ada
 

@@ -7,7 +7,7 @@ import type {Prisma,Job} from '../generated/prisma/client.js';
 export const CHUNK_BYTES=20*1024*1024;
 export const MAX_AUDIO_BYTES=700*1024*1024;
 export const AUDIO_QUOTA_BYTES=800*1024*1024;
-export const RETENTION_MS=24*60*60*1000;
+export {AUDIO_RETENTION_MS as RETENTION_MS} from './audio-retention.js';
 export const wavSchema=z.object({channels:z.number().int().min(1).max(2),sampleRate:z.number().int().min(8000).max(192000),bits:z.union([z.literal(8),z.literal(16),z.literal(24),z.literal(32)]),frames:z.number().int().positive(),duration:z.number().positive().max(7200)}).strict();
 const baseAudioSchema=z.object({name:z.string().trim().min(1).max(180).regex(/\.(wav|mp3)$/i),size:z.number().int().positive().max(MAX_AUDIO_BYTES),wav:wavSchema.optional(),mp3:z.object({duration:z.number().positive().max(7200)}).strict().optional(),hashes:z.array(z.string().regex(/^[a-f0-9]{64}$/)).min(1).max(35)}).strict().superRefine((a,ctx)=>{
  if(a.hashes.length!==Math.ceil(a.size/CHUNK_BYTES))ctx.addIssue({code:'custom',message:'Jumlah bagian audio tidak sesuai.'});
