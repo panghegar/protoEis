@@ -10,6 +10,7 @@ import {configSchema,progressSchema,heartbeatSchema} from '../validator/schemas.
 import {ApiError,claim,expireJobs,ownedLease,progress,publicJob} from '../services/jobs.js';
 import connectionRoutes from './connection.js';
 import birdRoutes from './bird.js';
+import {AUDIO_RETENTION_MS} from '../services/audio-retention.js';
 const router=Router();
 router.use(connectionRoutes);
 router.use(birdRoutes);
@@ -45,8 +46,14 @@ router.post('/workers/:id/revoke',requireUser,async(req:AuthRequest,res)=>{
   const workerId=id.parse(req.params.id);
   const updated=await prisma.worker.updateMany({where:{id:workerId,ownerId:req.userId},data:{disabled:true}});
   if(!updated.count) throw new ApiError(404,'Perangkat tidak ditemukan.');
-  await prisma.job.updateMany({where:{workerId,status:{in:['queued','uploading']}},data:{status:'cancelled',cancelRequested:true,finishedAt:new Date()}});
-  await prisma.job.updateMany({where:{workerId,status:'running'},data:{status:'interrupted',cancelRequested:true,finishedAt:new Date()}});
+  const finishedAt=new Date();
+  await prisma.$transaction(async tx=>{
+    for(const [statuses,status] of [[['queued','uploading'],'cancelled'],[['running'],'interrupted']] as const){
+      const data={status,cancelRequested:true,finishedAt};
+      await tx.job.updateMany({where:{workerId,kind:'bird',status:{in:[...statuses]}},data:{...data,audioExpiresAt:new Date(finishedAt.getTime()+AUDIO_RETENTION_MS)}});
+      await tx.job.updateMany({where:{workerId,kind:{not:'bird'},status:{in:[...statuses]}},data});
+    }
+  });
   res.json({ok:true});
 });
 router.get('/jobs',requireUser,async(req:AuthRequest,res)=>{
@@ -67,7 +74,7 @@ router.post('/jobs/:id/cancel',requireUser,async(req:AuthRequest,res)=>{
     const rows=await tx.$queryRaw<{id:string}[]>`SELECT id FROM "Job" WHERE id=${jobId} AND "ownerId"=${req.userId!} FOR UPDATE`;
     if(!rows.length) throw new ApiError(404,'Pekerjaan tidak ditemukan.');
     const job=await tx.job.findUniqueOrThrow({where:{id:jobId}});
-    if(['queued','uploading'].includes(job.status)) await tx.job.update({where:{id:jobId},data:{status:'cancelled',cancelRequested:true,finishedAt:new Date(),...(job.kind==='bird'?{audioExpiresAt:new Date(Date.now()+86400000)}:{})}});
+    if(['queued','uploading'].includes(job.status)) await tx.job.update({where:{id:jobId},data:{status:'cancelled',cancelRequested:true,finishedAt:new Date(),...(job.kind==='bird'?{audioExpiresAt:new Date(Date.now()+AUDIO_RETENTION_MS)}:{})}});
     if(job.status==='running') await tx.job.update({where:{id:jobId},data:{cancelRequested:true}});
   });
   res.json({ok:true});

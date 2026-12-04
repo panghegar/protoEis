@@ -46,6 +46,8 @@ Backend dan frontend perlu dirilis bersama. CI/CD pada `main` menerapkan migrasi
 
 ## Preview dan unduhan potongan
 
+- Keputusan 4 Desember 2026: preview tersedia selama **30 hari sejak proses berakhir**, selama objek audio masih ada di Supabase. Sistem mempertahankan batas 24 jam hanya untuk unggahan/antrean yang belum selesai diproses.
+- Migrasi `202612040002_audio_retention_30_days` memperpanjang rekaman lama berstatus akhir yang belum ditandai terhapus. File yang sudah dihapus tetap tidak tersedia. Jadwal Vercel Cron tetap bulanan dan penghapusan tidak memilih audio hasil yang belum mencapai 30 hari.
 - Browser memperoleh URL baca bertenggat melalui endpoint yang memeriksa pemilik rekaman dan masa simpan audio. Bucket tetap privat.
 - Audio dibaca langsung dari Storage dalam bagian transfer yang sudah ada. Byte audio tidak melewati body respons Vercel dan potongan preview tidak disimpan ulang di Supabase.
 - Browser membatasi cache ke dua bagian transfer dan memeriksa SHA-256 agar byte sesuai rekaman yang dianalisis. WAV dipotong menurut frame PCM dan dibungkus kembali sebagai WAV. MP3 diindeks berdasarkan frame codec, dibaca dengan konteks sebelum/sesudah segmen, lalu browser mendekode fragmen pendek menjadi WAV.
@@ -75,3 +77,5 @@ Tes preview WAV memeriksa hasil PCM lintas bagian dan penolakan potongan sumber 
 CI tetap memakai PostgreSQL lokal pada port 55439 dan database `eis_ci`. Untuk lingkungan pengujian yang portnya dicadangkan Windows, `EIS_TEST_DATABASE_PORT` dapat menetapkan port lokal lain. Pengaman tes tetap mewajibkan host lokal serta database uji bernama `eis_ci`; tes cleanup juga mendukung nama database uji khusus cleanup. Jangan mengarahkan tes ke database aplikasi atau cloud.
 
 Verifikasi 4 Desember 2026: build frontend dan backend berhasil, 8 tes otomatis lulus, serta uji Chrome dengan API dan database fixture lulus untuk ringkasan, koreksi, dialog pembatalan, baris tambahan yang dipertahankan, verifikasi beberapa baris, pencarian, Excel, preview WAV, preview MP3 pada awal/tengah/tail, dan tampilan mobile. Hasil ini merupakan pengujian integrasi lokal, bukan evaluasi akurasi atau uji Production. Perubahan masih menunggu commit/push dan deployment melalui alur CI/CD.
+
+Pembaruan retensi 4 Desember 2026: build frontend/backend berhasil dan seluruh **10 tes otomatis lulus** setelah penambahan dua tes retensi. Tes baru memeriksa migrasi rekaman lama, preview setelah 24 jam dan pada hari ke-29, penolakan pada batas 30 hari atau setelah file ditandai terhapus, perlindungan pembersihan sebelum masa akses berakhir, serta retensi saat proses selesai/gagal/dibatalkan/terputus dan worker dicabut. Storage menggunakan fixture, tanpa unggahan atau penghapusan audio cloud pengguna.

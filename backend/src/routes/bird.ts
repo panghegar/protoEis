@@ -8,6 +8,7 @@ import {audioSchema,audioOf,audioDuration,isSimulation,CHUNK_BYTES,MAX_AUDIO_BYT
 import {birdWorkbook} from '../services/bird-xlsx.js';
 import reviewRoutes from './bird-review.js';
 import {isFirstDayInJakarta} from '../services/audio-cleanup-schedule.js';
+import {PENDING_AUDIO_RETENTION_MS} from '../services/audio-retention.js';
 const router=Router(),id=z.string().uuid(),lease=z.string().regex(/^[a-f0-9]{64}$/);
 router.use(reviewRoutes);
 const leaseBody=z.object({lease}).strict();
@@ -34,7 +35,7 @@ router.post('/bird-jobs',requireUser,async(req:AuthRequest,res)=>{
   const reservations=await tx.job.findMany({where:{kind:'bird',audioDeletedAt:null},select:{audio:true}});
   const used=reservations.reduce((n,j)=>n+Number((j.audio as {size?:number})?.size||0),0);
   if(used+body.audio.size>AUDIO_QUOTA_BYTES)throw new ApiError(409,'Ruang audio sementara hampir penuh. Tunggu pembersihan audio lama atau hubungi pengelola.');
-  return tx.job.create({data:{ownerId:req.userId!,workerId:worker.id,kind:'bird',status:'uploading',config,audio:body.audio,audioExpiresAt:new Date(Date.now()+RETENTION_MS),progress:{message:'Menunggu unggahan audio.',simulation:body.mode==='simulation'}}});
+  return tx.job.create({data:{ownerId:req.userId!,workerId:worker.id,kind:'bird',status:'uploading',config,audio:body.audio,audioExpiresAt:new Date(Date.now()+PENDING_AUDIO_RETENTION_MS),progress:{message:'Menunggu unggahan audio.',simulation:body.mode==='simulation'}}});
  });res.status(201).json(publicBird(job));
 });
 router.post('/bird-jobs/:id/upload-ticket',requireUser,async(req:AuthRequest,res)=>{
